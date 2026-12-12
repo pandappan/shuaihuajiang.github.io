@@ -1,0 +1,28 @@
+---
+page-layout: full
+toc: false
+title-block-banner: false
+listing:
+  contents: posts
+  type: grid
+  grid-columns: 1
+  sort: "date desc"
+  max-items: 8
+  fields: [image, title, description, date, categories]
+---
+
+::: {.identity}
+![](assets/avatar.svg){.portrait fig-alt="SJ 字母头像"}
+
+# Shuaihua Jiang
+
+[计算力学 · Computational Mechanics]{.discipline}
+
+我在这里记录断裂相场和有限元的学习过程，用 MOOSE、C++ 和 Python 检验纸上的推导。
+
+[技术博客　↗](blog.qmd){.jump} [计算力学知识库　↗](notes/index.qmd){.jump}
+:::
+
+::: {.recent}
+[最近文章]{.label} [全部文章 →](blog.qmd)
+:::

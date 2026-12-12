@@ -1,0 +1,29 @@
+---
+title: "相场长度尺度 ℓ 在图上有多宽？"
+description: "用一个特征点读懂指数衰减曲线，再用 Python 做一次数值检查。"
+date: 2026-12-12
+categories: [断裂相场, Python]
+image: cover.svg
+---
+
+## 先看曲线
+
+![横坐标为归一化距离，圆点标出距离裂纹中心一个长度尺度的位置。](cover.svg){#fig-width}
+
+结合 @fig-width 和[一维 AT2 剖面](../../notes/at2.qmd)可知，当 $|x|=\ell$ 时，损伤降至 $1/e\approx 0.368$。如果把 $d\ge 1/e$ 的区间定义为裂纹带，那么它的全宽是 $2\ell$。换一个阈值，宽度也会改变。
+
+## 最小验证
+
+```python
+from math import exp, isclose
+
+ell = 0.01
+def damage(x):
+    return exp(-abs(x) / ell)
+
+assert isclose(damage(0), 1.0)
+assert isclose(damage(ell), exp(-1))
+print(f"{damage(ell):.4f}")  # 0.3679
+```
+
+[继续阅读 · 网格插值误差](../mesh/index.qmd)

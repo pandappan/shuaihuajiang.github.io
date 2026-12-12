@@ -1,0 +1,174 @@
+---
+title: "断裂相场模型的变分原理与有限元离散"
+description: "从 AT2 能量推导整体式切线矩阵，再用一维裂纹剖面检查相场子块。附 C++、Python 和 MOOSE 文件。"
+date: 2026-12-12
+categories: [断裂相场, 有限元, MOOSE]
+image: cover.svg
+number-sections: true
+---
+
+在 MOOSE 里把位移和相场放进同一个方程组时，两个非对角块从哪里来？如果迭代发散，怎样先检查相场方程的离散？下面把这两个问题分开处理，最后给出一个有解析解的测试。
+
+## 能量与假设
+
+采用小变形、各向同性退化、准静态加载。多场变分框架可参考 @miehe2010 。这里省略拉压分裂和历史场，以便看清一致切线的来源。
+
+::: {#def-at2}
+## AT2 裂纹密度
+
+令 $d=0$ 表示完好、$d=1$ 表示完全损伤。取长度尺度 $\ell>0$，定义
+
+$$
+\gamma_\ell=\frac{d^2}{2\ell}+\frac{\ell}{2}|\nabla d|^2.
+$$
+:::
+
+取 $g(d)=(1-\kappa)(1-d)^2+\kappa$，其中 $0<\kappa\ll1$。记 $\varepsilon(u)=\operatorname{sym}\nabla u$，$\sigma_0=\mathbb C:\varepsilon(u)$，$\psi_0=\varepsilon(u):\sigma_0/2$。由 @def-at2 得到
+
+$$
+\Pi=\int_\Omega (g\psi_0+G_c\gamma_\ell)\,dV-W(u).
+$$ {#eq-total}
+
+这里 $G_c$ 为常数，$W$ 为给定体力和面力的线性功泛函。规定加载步内 $d_{\mathrm{old}}\le d\le1$。
+
+## 一阶变分与强形式
+
+取满足齐次本质边界条件的检验函数 $v,q$。对 @eq-total 求方向导数，在损伤约束不活跃处有
+
+$$
+R_u(v)=\int_\Omega g\sigma_0:\varepsilon(v)\,dV-W(v)=0,
+$$
+
+$$
+R_d(q)=\int_\Omega(Aq+B\cdot\nabla q)\,dV=0.
+$$ {#eq-weak}
+
+其中 $A=g'\psi_0+G_c d/\ell$，$B=G_c\ell\nabla d$。分部积分后，在体力 $b$ 下得到 Euler–Lagrange 方程
+
+$$
+-\nabla\cdot(g\sigma_0)=b,\qquad A-\nabla\cdot B=0.
+$$
+
+自然边界上分别给定牵引和零相场通量 $B\cdot n=0$。在损伤约束活跃时应使用变分不等式 $R_d(\tilde d-d)\ge0$，其中 $\tilde d$ 为任一可行损伤场。
+
+## 整体式有限元离散
+
+位移用向量基 $v_i$，损伤用标量基 $N_a$，逐个代入弱式即可得到残差分量。记 $E_i=\varepsilon(v_i)$，$S_i=\sigma_0:E_i$。在自由自由度上，Newton 增量满足
+
+$$
+\begin{bmatrix}K_{uu}&K_{ud}\\K_{du}&K_{dd}\end{bmatrix}
+\begin{bmatrix}\Delta u\\\Delta d\end{bmatrix}
+=-\begin{bmatrix}R_u\\R_d\end{bmatrix}.
+$$
+
+以下每一项均需在单元域上积分，再按自由度编号组装。
+
+| 矩阵分量 | 被积函数 |
+|:---|:---|
+| $K_{uu,ij}$ | $g E_i:\mathbb C:E_j$ |
+| $K_{ud,ia}$ | $g' N_a S_i$ |
+| $K_{du,ai}$ | $g' N_a S_i$ |
+| $K_{dd,ab}$ | $(g''\psi_0+G_c/\ell)N_a N_b+G_c\ell\nabla N_a\cdot\nabla N_b$ |
+
+: 一致切线的四个块 {#tbl-blocks}
+
+::: {#prp-sym}
+## 混合块互为转置
+
+在同一光滑势能、一致积分和相同自由度约束下，$K_{ud}=K_{du}^{T}$。
+:::
+
+::: {.proof}
+对 $gS_i$ 按损伤系数求导得到 $g'N_a S_i$。对 $g'\psi_0N_a$ 按位移系数求导也得到同一项，其他裂纹能项与位移无关。逐单元组装即得结论。
+:::
+
+若相场方程使用冻结历史场，求导时驱动力可能与当前位移脱钩。此时不能直接套用 @prp-sym 。检查代码时，也要分清实际 Jacobian 和省略耦合项的预条件矩阵。
+
+## 一个可复算的静态算例
+
+从 @eq-weak 取 $\psi_0=0$，只保留裂纹右半侧。令 $\xi=x/\ell$，在截断边界施加解析值，从而单独考察离散误差。
+
+$$
+-d''+d=0,\quad d(0)=1,\quad d(6)=e^{-6}.
+$$ {#eq-test}
+
+此处撇号对 $\xi$ 求导。解析解是 $e^{-\xi}$，详见[一维剖面推导](../../notes/at2.qmd)。设无量纲单元长度 $s=h/\ell=6/N$，则 @tbl-blocks 中的相场块经归一化后给出线性单元矩阵
+
+$$
+K_e=\frac1s\begin{bmatrix}1&-1\\-1&1\end{bmatrix}
++\frac{s}{6}\begin{bmatrix}2&1\\1&2\end{bmatrix}.
+$$
+
+### C++ 与 Python 交叉检查
+
+C++ 采用三对角消元，Python 独立组装稠密矩阵。下面是 C++ 中主对角和副对角的计算。内部节点由左右两个单元共同贡献。
+
+```cpp
+const double h = 6.0 / n;  // 这里 h 表示无量纲长度 s
+const double a = 1/h + h/3;
+const double b = -1/h + h/6;
+std::vector<double> diag(n+1, 2*a);
+```
+
+::: {#fig-study layout-ncol=2}
+![剖面与线性单元解](profile.svg){#fig-line}
+
+![误差与二阶参考线](error.svg){#fig-error}
+
+一维问题的数值解和网格收敛性
+:::
+
+在每个单元用两点 Gauss 积分估算 $L^2(0,6)$ 误差。@fig-study 的两幅图和 @tbl-results 采用同一组 Python 计算结果。
+
+| 单元数 | $s$ | $d_h(1)$ | 误差 |
+|---:|---:|---:|---:|
+| 6 | 1 | 0.351003 | 0.045005 |
+| 12 | 0.5 | 0.363958 | 0.011543 |
+| 24 | 0.25 | 0.366916 | 0.002905 |
+| 48 | 0.125 | 0.367640 | 0.000727 |
+
+: 不同网格下的有限元结果 {#tbl-results}
+
+精确值 $e^{-1}\approx0.367879$。最后两次加密的误差比约为 3.97 和 3.99，接近二阶收敛。这里求解了节点值，与[直接插值解析解](../mesh/index.qmd)的误差定义不同。
+
+### MOOSE 对照
+
+对 @eq-test 使用单位扩散系数和单位反应系数。下面是输入文件的核心部分。
+
+```ini
+[Kernels]
+  [gradient]
+    type = Diffusion
+    variable = d
+  []
+  [local]
+    type = Reaction
+    variable = d
+  []
+[]
+```
+
+在包含所需对象的 MOOSE 应用中运行 `./your-app-opt -i profile.i`，将占位的可执行文件名替换为实际路径。默认 12 个单元，输出列 `d_at_one` 的对照值为 0.36395833。该值来自独立程序，MOOSE 输入文件尚未实跑。
+
+::: {.callout-note}
+## 这个算例能检查什么？
+
+它能检查相场梯度项、局部项与边界处理。若要继续检查整体式求解，还要在非零应变状态下分别扰动位移和相场，对照残差差分与矩阵乘积。这里的二阶收敛不能作为失稳扩展时网格足够细的依据。
+:::
+
+## 复现文件
+
+[下载 C++](check.cpp) · [Python 绘图](plot.py) · [MOOSE 输入](profile.i) · [结果 CSV](results.csv)
+
+在同一目录下运行以下命令。Python 需要 NumPy 与 Matplotlib。
+
+```bash
+g++ -std=c++17 -O2 check.cpp -o check
+./check
+python3 plot.py
+```
+
+## 参考文献 {.unnumbered}
+
+::: {#refs}
+:::

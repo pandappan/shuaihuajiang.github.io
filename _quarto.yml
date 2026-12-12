@@ -1,0 +1,41 @@
+project:
+  type: website
+  resources: [assets/*, "posts/at2-fem/*.cpp", "posts/at2-fem/*.i", "posts/at2-fem/*.py", "posts/at2-fem/*.csv"]
+  render:
+    - "*.qmd"
+    - "posts/**/*.qmd"
+    - "notes/*.qmd"
+lang: zh
+bibliography: references.bib
+website:
+  draft-mode: gone
+  title: "力学札记"
+  navbar:
+    logo: assets/mark.svg
+    left:
+      - text: 首页
+        href: index.qmd
+      - text: 技术博客
+        href: blog.qmd
+      - text: 计算力学知识库
+        href: notes/index.qmd
+  favicon: assets/mark.svg
+  page-footer:
+    left: "力学札记 · Shuaihua Jiang"
+    right: "计算力学 · 有限元 · 断裂相场"
+  sidebar:
+    - title: 计算力学知识库
+      contents:
+        - notes/index.qmd
+        - section: 断裂相场
+          contents:
+            - notes/at2.qmd
+format:
+  html:
+    theme: cosmo
+    css: styles.css
+    html-math-method: mathml
+    toc: true
+    toc-title: 本页目录
+    code-copy: true
+    date-format: "YYYY-MM-DD"

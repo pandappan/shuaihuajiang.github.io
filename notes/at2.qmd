@@ -1,0 +1,31 @@
+---
+title: AT2 模型的一维裂纹剖面
+---
+
+## 从能量出发
+
+在无限长的一维域上，令裂纹中心的损伤 $d(0)=1$，远处 $d\to 0$。只考虑裂纹表面能，设 $G_c$、$\ell$ 都为正常数。
+
+$$
+E[d]=\frac{G_c}{2}\int_{-\infty}^{\infty}
+\left(\frac{d^2}{\ell}+\ell(d')^2\right)\,dx
+$$ {#eq-energy}
+
+## 在两个半轴上求解
+
+对 @eq-energy 取在原点为零、具有紧支集的扰动 $v$，分部积分后得到
+
+$$
+\delta E=G_c\int_{-\infty}^{\infty}
+\left(\frac{d}{\ell}-\ell d''\right)v\,dx=0.
+$$ {#eq-variation}
+
+由 @eq-variation 可知，在正半轴上，方程 $d''=d/\ell^2$ 的增长指数项不满足远场条件。保留衰减项，代入中心值，再对称延拓，得到
+
+$$
+d(x)=\exp(-|x|/\ell).
+$$ {#eq-profile}
+
+@eq-profile 在原点处左右导数不同，所以微分方程只在两个开半轴上成立。这个结果可用来检验静态剖面，不能单独预测加载时的起裂时刻。
+
+[下一步 · 用 Python 验证](../posts/profile/index.qmd)
