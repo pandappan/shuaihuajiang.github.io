@@ -1,0 +1,52 @@
+---
+title: "BFGS算法在断裂相场法中的应用"
+date: 2026-12-12
+draft: false
+description: "用一句话说明本文解决什么问题。"
+categories: [计算力学]
+number-sections: true
+# image: cover.png
+---
+
+## 问题与假设
+
+说明模型、单位、符号和适用条件。示例引用为 @miehe2010 。
+
+::: {#def-length}
+## 长度尺度
+
+用 $\ell$ 表示相场长度尺度。
+:::
+
+## 推导
+
+由 @def-length 引入无量纲坐标，见 @eq-xi 。
+
+$$
+\xi=x/\ell
+$$ {#eq-xi}
+
+## 计算与结果
+
+```python
+print(0.005 / 0.01)
+```
+
+| 参数 | 数值 |
+|:---|---:|
+| $h/\ell$ | 0.5 |
+
+: 参数示例 {#tbl-test}
+
+根据 @tbl-test 讨论结果与局限。
+
+<!-- 将图片放到本文同一目录，去掉下面的注释标记后使用。
+![图片说明](cover.png){#fig-demo}
+
+见 @fig-demo 。
+-->
+
+## 参考文献 {.unnumbered}
+
+::: {#refs}
+:::
